@@ -1,0 +1,32 @@
+[Unit]
+Description=conferencing-service (UAE Meta leads Maqsam call bridge)
+After=network.target
+
+[Service]
+Type=simple
+User=conferencing
+Group=conferencing
+WorkingDirectory=/opt/conferencing-service
+ExecStart=/opt/conferencing-service/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8130 --workers 1
+Restart=on-failure
+RestartSec=5
+
+# Read secrets & routing config from /etc/conferencing-service.env (root-owned, 600).
+# IMPORTANT: Keep --workers 1 when REDIS_URL is unset (in-memory store holds active
+# conference state needed to match Maqsam CallbackUrl events for rep-1 -> rep-2 fallback).
+# Set REDIS_URL=redis://127.0.0.1:6379/1 if scaling to multiple workers.
+EnvironmentFile=/etc/conferencing-service.env
+
+# Hardening (matches leads-api.service)
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
